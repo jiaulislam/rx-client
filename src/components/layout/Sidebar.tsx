@@ -20,6 +20,7 @@ import {
 } from '@ant-design/icons';
 import { cn } from '@/utils';
 import { ROUTES } from '@/constants';
+import Image from 'next/image';
 
 const { Sider } = Layout;
 
@@ -224,8 +225,8 @@ export function Sidebar({ collapsed, className }: SidebarProps) {
       collapsedWidth={80}
     >
       <div className="h-16 flex items-center justify-center border-b border-gray-200 dark:border-gray-700">
-        <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
-          {collapsed ? 'ISP' : 'ISP Billing'}
+        <div className="relative w-64 h-16">
+          {collapsed ? <Image src="/logo-transparent.png" alt="ISP Logo" fill={true}/> : <Image src="/logo.png" alt="ISP Logo" fill={true}/>}
         </div>
       </div>
       

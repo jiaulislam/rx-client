@@ -58,7 +58,7 @@ export default function Dashboard() {
             Dashboard Overview
           </Title>
           <Paragraph className="text-gray-600 dark:text-gray-400 !mb-0">
-            Welcome back! Here's what's happening with your ISP business today.
+            Welcome back! Here's what's happening with your business today.
           </Paragraph>
         </div>
 
@@ -163,10 +163,10 @@ export default function Dashboard() {
               }
               className="h-80"
             >
-              <div className="h-64 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
+              <div className="h-54 flex items-center justify-center bg-gray-50 dark:bg-gray-800 rounded-lg">
                 <div className="text-center text-gray-500 dark:text-gray-400">
-                  <LineChartOutlined style={{ fontSize: 48 }} className="mb-4" />
-                  <p>Revenue Chart Placeholder</p>
+                  <LineChartOutlined style={{ fontSize: 32 }} className="mb-3" />
+                  <p className="mb-2">Revenue Chart Placeholder</p>
                   <p className="text-sm">Integrate with Chart.js or similar library</p>
                 </div>
               </div>
@@ -227,7 +227,7 @@ export default function Dashboard() {
 
           <Col xs={24} lg={12}>
             <Card title="Recent Activities" className="h-80">
-              <div className="space-y-3">
+              <div className="space-y-3 h-54 overflow-y-auto pr-2">
                 {recentActivities.map((activity) => (
                   <div key={activity.id} className="flex items-start p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                     <div className="flex-shrink-0 mr-3">

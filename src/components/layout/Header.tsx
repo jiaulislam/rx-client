@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Layout, Menu, Avatar, Dropdown, Space, Typography, Badge } from 'antd';
+import { Layout, Avatar, Dropdown, Typography, Badge } from 'antd';
 import {
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -82,7 +82,7 @@ export function Header({ collapsed, onToggle, className }: HeaderProps) {
         
         <div className="ml-4">
           <Text className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            ISP Billing Dashboard
+            Dashboard
           </Text>
         </div>
       </div>
@@ -116,14 +116,13 @@ export function Header({ collapsed, onToggle, className }: HeaderProps) {
           }}
           trigger={['click']}
           placement="bottomRight"
+          overlayClassName="user-menu-dropdown"
         >
-          <div className="flex items-center space-x-2 px-3 py-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
+          <div className="flex items-center space-x-2 px-2 py-4 mr-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer transition-colors">
             <Avatar size="small" icon={<UserOutlined />} />
-            <Space>
-              <Text className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                John Doe
-              </Text>
-            </Space>
+            <Text className="text-sm font-medium text-gray-900 dark:text-gray-100">
+              John Doe
+            </Text>
           </div>
         </Dropdown>
       </div>
