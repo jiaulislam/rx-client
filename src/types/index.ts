@@ -461,7 +461,7 @@ export interface SearchParams {
   query?: string;
   filters?: Record<string, any>;
   sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
+  sortOrder?: 'ascend' | 'descend';
   page?: number;
   pageSize?: number;
 }
