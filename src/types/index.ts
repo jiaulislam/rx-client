@@ -35,7 +35,7 @@ export interface TableColumn<T = any> {
   title: string;
   dataIndex?: keyof T;
   key: string;
-  sorter?: boolean;
+  sorter?: boolean | ((a: T, b: T) => number);
   width?: number;
   render?: (value: any, record: T, index: number) => ReactNode;
   filters?: Array<{ text: string; value: any }>;
@@ -353,7 +353,7 @@ export interface TableColumn<T = any> {
   title: string;
   dataIndex?: keyof T;
   render?: (value: any, record: T, index: number) => ReactNode;
-  width?: number | string;
+  width?: number;
   sorter?: boolean | ((a: T, b: T) => number);
   filterable?: boolean;
   fixed?: 'left' | 'right';
