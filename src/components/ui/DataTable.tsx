@@ -252,7 +252,7 @@ export function DataTable<T extends Record<string, any>>({
         <Card className="mb-4" styles={{ body: { padding: '16px' } }}>
           <div className="h-12 bg-gray-100 dark:bg-gray-700 animate-pulse rounded"></div>
         </Card>
-        <div className="bg-white dark:bg-gray-800 rounded-lg">
+        <div className="bg-white dark:bg-gray-800 rounded-lg mb-4">
           <div className="h-96 bg-gray-100 dark:bg-gray-700 animate-pulse rounded"></div>
         </div>
       </div>
@@ -263,7 +263,7 @@ export function DataTable<T extends Record<string, any>>({
     <div className={className}>
       {/* Table Controls */}
       {(searchable || exportable) && (
-        <Card className="mb-4" styles={{ body: { padding: '16px' } }}>
+        <Card styles={{ body: { padding: '16px' } }}>
           <Row gutter={[16, 16]} justify="space-between" align="middle">
             <Col flex="auto">
               {searchable && (
@@ -308,74 +308,76 @@ export function DataTable<T extends Record<string, any>>({
           </Row>
         </Card>
       )}
-
+      <div className="my-2" />
       {/* Active Filters Summary */}
       {(Object.keys(columnFilters).length > 0 || searchText) && (
-        <Card className="mb-4" styles={{ body: { padding: '12px 16px' } }}>
-          <div className="flex items-center flex-wrap gap-2">
-            <span className="text-sm text-gray-600 dark:text-gray-400 mr-2">
-              <FilterOutlined /> Active Filters:
-            </span>
-            
-            {searchText && (
-              <Tag
-                closable
-                onClose={() => {
-                  setSearchText('');
-                  handleSearch('');
-                }}
-                color="blue"
-              >
-                Search: "{searchText}"
-              </Tag>
-            )}
-            
-            {Object.entries(columnFilters).map(([columnKey, values]) => {
-              const column = columns.find(col => col.key === columnKey);
-              const columnTitle = column?.title || columnKey;
-              
-              return values.map((value, index) => (
-                <Tag
-                  key={`${columnKey}-${index}`}
-                  closable
-                  onClose={() => handleClearColumnFilter(columnKey)}
-                  color="green"
-                >
-                  {columnTitle}: {String(value)}
-                </Tag>
-              ));
-            })}
-            
-            <Button
-              type="link"
-              size="small"
-              onClick={handleClearFilters}
-              className="text-red-500 hover:text-red-700 p-0 h-auto"
-            >
-              Clear All
-            </Button>
-          </div>
-        </Card>
+            <Card styles={{ body: { padding: '12px 16px' } }}>
+              <div className="flex items-center flex-wrap gap-2">
+                  <span className="text-sm text-gray-600 dark:text-gray-400 mr-2">
+                  <FilterOutlined /> Active Filters:
+                  </span>
+                  
+                  {searchText && (
+                  <Tag
+                      closable
+                      onClose={() => {
+                      setSearchText('');
+                      handleSearch('');
+                      }}
+                      color="blue"
+                  >
+                      Search: "{searchText}"
+                  </Tag>
+                  )}
+                  
+                  {Object.entries(columnFilters).map(([columnKey, values]) => {
+                  const column = columns.find(col => col.key === columnKey);
+                  const columnTitle = column?.title || columnKey;
+                  
+                  return values.map((value, index) => (
+                      <Tag
+                      key={`${columnKey}-${index}`}
+                      closable
+                      onClose={() => handleClearColumnFilter(columnKey)}
+                      color="green"
+                      >
+                      {columnTitle}: {String(value)}
+                      </Tag>
+                  ));
+                  })}
+                  
+                  <Button
+                  type="link"
+                  size="small"
+                  onClick={handleClearFilters}
+                  className="text-red-500 hover:text-red-700 p-0 h-auto"
+                  >
+                  Clear All
+                  </Button>
+              </div>
+            </Card>
       )}
+      <div className="my-2" />
 
       {/* Data Table */}
-      <div className="rounded-lg overflow-hidden mt-4">
-          <Table<T>
-            columns={antColumns}
-            dataSource={data}
-            loading={loading}
-            rowKey={rowKey}
-            pagination={pagination ? {
-              ...paginationConfig,
-            } : false}
-            onChange={handleTableChange}
-            scroll={scroll}
-            size={size}
-            className="!mb-0"
-            rowClassName="hover:bg-gray-50 dark:hover:bg-gray-700"
-          />
-      </div>
+            <div className="rounded-lg overflow-hidden">
+              <Table<T>
+                columns={antColumns}
+                dataSource={data}
+                loading={loading}
+                rowKey={rowKey}
+                pagination={pagination ? {
+                  ...paginationConfig,
+                } : false}
+                onChange={handleTableChange}
+                scroll={scroll}
+                size={size}
+                className="!mb-0"
+                rowClassName="hover:bg-gray-50 dark:hover:bg-gray-700"
+              />
+          </div>
     </div>
+
   );
 }
 
