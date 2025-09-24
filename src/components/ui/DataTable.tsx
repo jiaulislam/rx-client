@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { Table, Input, Select, Button, Space, Card, Row, Col, Tooltip, message } from 'antd';
-import { SearchOutlined, ReloadOutlined, FilterOutlined, ClearOutlined, ExportOutlined } from '@ant-design/icons';
+import { Table, Input, Select, Button, Space, Card, Row, Col, Tooltip, message, Tag } from 'antd';
+import { SearchOutlined, ReloadOutlined, FilterOutlined, ClearOutlined, ExportOutlined, CloseOutlined } from '@ant-design/icons';
 import type { TableProps, ColumnsType } from 'antd/es/table';
 import type { TableColumn, PaginationConfig, SortConfig, FilterConfig } from '@/types';
 import { APP_CONSTANTS } from '@/constants';
@@ -43,6 +43,7 @@ export function DataTable<T extends Record<string, any>>({
   const [mounted, setMounted] = useState(false);
   const [searchText, setSearchText] = useState('');
   const [filters, setFilters] = useState<FilterConfig>({});
+  const [columnFilters, setColumnFilters] = useState<Record<string, any[]>>({});
   const [sorter, setSorter] = useState<SortConfig>({ field: '', order: 'ascend' });
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(APP_CONSTANTS.DEFAULT_PAGE_SIZE);
@@ -52,25 +53,51 @@ export function DataTable<T extends Record<string, any>>({
     setMounted(true);
   }, []);
 
+  // Generate filters for columns dynamically
+  const generateColumnFilters = (dataIndex: keyof T, data: T[]) => {
+    const uniqueValues = [...new Set(data.map(item => item[dataIndex]))];
+    return uniqueValues
+      .filter(value => value !== null && value !== undefined && value !== '')
+      .map(value => ({
+        text: String(value),
+        value: value,
+      }))
+      .sort((a, b) => a.text.localeCompare(b.text));
+  };
+
   // Convert custom columns to Ant Design format
   const antColumns: ColumnsType<T> = useMemo(() => {
-    return columns.map(col => ({
-      title: col.title,
-      dataIndex: col.dataIndex as string,
-      key: col.key,
-      sorter: col.sorter,
-      width: col.width,
-      render: col.render,
-      filters: col.filters,
-      onFilter: col.filters ? (value: any, record: T) => {
-        const fieldValue = record[col.dataIndex as keyof T];
-        return fieldValue === value;
-      } : undefined,
-    }));
-  }, [columns]);
+    return columns.map(col => {
+      const hasCustomFilters = col.filters && col.filters.length > 0;
+      const shouldGenerateFilters = col.dataIndex && !hasCustomFilters && data.length > 0;
+      
+      return {
+        title: col.title,
+        dataIndex: col.dataIndex as string,
+        key: col.key,
+        sorter: col.sorter,
+        width: col.width,
+        render: col.render,
+        filters: hasCustomFilters 
+          ? col.filters 
+          : shouldGenerateFilters && col.dataIndex
+          ? generateColumnFilters(col.dataIndex, data)
+          : undefined,
+        onFilter: (col.filters || shouldGenerateFilters) ? (value: any, record: T) => {
+          const fieldValue = record[col.dataIndex as keyof T];
+          if (typeof fieldValue === 'string' && typeof value === 'string') {
+            return fieldValue.toLowerCase().includes(value.toLowerCase());
+          }
+          return fieldValue === value;
+        } : undefined,
+        filterSearch: shouldGenerateFilters ? true : false,
+        filterMode: 'tree' as const,
+      };
+    });
+  }, [columns, data]);
 
   // Handle table changes
-  const handleTableChange: TableProps<T>['onChange'] = (pagination, filters, sorter) => {
+  const handleTableChange: TableProps<T>['onChange'] = (pagination, tableFilters, sorter) => {
     const newPagination: PaginationConfig = {
       current: pagination?.current || 1,
       pageSize: pagination?.pageSize || APP_CONSTANTS.DEFAULT_PAGE_SIZE,
@@ -83,8 +110,16 @@ export function DataTable<T extends Record<string, any>>({
       order: sorterObj?.order === 'ascend' || sorterObj?.order === 'descend' ? sorterObj.order : 'ascend',
     };
     
+    // Process column filters
+    const processedColumnFilters: Record<string, any[]> = {};
+    Object.entries(tableFilters || {}).forEach(([key, value]) => {
+      if (value && Array.isArray(value) && value.length > 0) {
+        processedColumnFilters[key] = value;
+      }
+    });
+    
     const newFilters: FilterConfig = {
-      ...filters,
+      ...processedColumnFilters,
       search: searchText,
     };
 
@@ -92,6 +127,7 @@ export function DataTable<T extends Record<string, any>>({
     setPageSize(newPagination.pageSize);
     setSorter(newSorter);
     setFilters(newFilters);
+    setColumnFilters(processedColumnFilters);
 
     onChange?.(newPagination, newSorter, newFilters);
   };
@@ -111,10 +147,32 @@ export function DataTable<T extends Record<string, any>>({
     }, sorter, newFilters);
   };
 
+  // Clear individual column filter
+  const handleClearColumnFilter = (columnKey: string) => {
+    const newColumnFilters = { ...columnFilters };
+    delete newColumnFilters[columnKey];
+    
+    const newFilters = {
+      ...newColumnFilters,
+      search: searchText,
+    };
+    
+    setColumnFilters(newColumnFilters);
+    setFilters(newFilters);
+    setCurrentPage(1);
+    
+    onChange?.({
+      current: 1,
+      pageSize,
+      total: data.length,
+    }, sorter, newFilters);
+  };
+
   // Clear all filters
   const handleClearFilters = () => {
     setSearchText('');
     setFilters({});
+    setColumnFilters({});
     setCurrentPage(1);
     
     onChange?.({
@@ -174,7 +232,6 @@ export function DataTable<T extends Record<string, any>>({
   // Pagination configuration
   const paginationConfig = typeof pagination === 'object' ? {
     showSizeChanger: true,
-    showQuickJumper: true,
     pageSizeOptions: [...APP_CONSTANTS.PAGE_SIZE_OPTIONS],
     ...pagination,
     current: currentPage,
@@ -185,7 +242,6 @@ export function DataTable<T extends Record<string, any>>({
     pageSize: pageSize,
     total: data.length,
     showSizeChanger: true,
-    showQuickJumper: true,
     pageSizeOptions: [...APP_CONSTANTS.PAGE_SIZE_OPTIONS],
   };
 
@@ -232,10 +288,11 @@ export function DataTable<T extends Record<string, any>>({
                     loading={loading}
                   />
                 </Tooltip>
-                <Tooltip title="Clear Filters">
+                <Tooltip title="Clear All Filters">
                   <Button
                     icon={<ClearOutlined />}
                     onClick={handleClearFilters}
+                    disabled={Object.keys(columnFilters).length === 0 && !searchText}
                   />
                 </Tooltip>
                 {exportable && (
@@ -252,21 +309,73 @@ export function DataTable<T extends Record<string, any>>({
         </Card>
       )}
 
+      {/* Active Filters Summary */}
+      {(Object.keys(columnFilters).length > 0 || searchText) && (
+        <Card className="mb-4" styles={{ body: { padding: '12px 16px' } }}>
+          <div className="flex items-center flex-wrap gap-2">
+            <span className="text-sm text-gray-600 dark:text-gray-400 mr-2">
+              <FilterOutlined /> Active Filters:
+            </span>
+            
+            {searchText && (
+              <Tag
+                closable
+                onClose={() => {
+                  setSearchText('');
+                  handleSearch('');
+                }}
+                color="blue"
+              >
+                Search: "{searchText}"
+              </Tag>
+            )}
+            
+            {Object.entries(columnFilters).map(([columnKey, values]) => {
+              const column = columns.find(col => col.key === columnKey);
+              const columnTitle = column?.title || columnKey;
+              
+              return values.map((value, index) => (
+                <Tag
+                  key={`${columnKey}-${index}`}
+                  closable
+                  onClose={() => handleClearColumnFilter(columnKey)}
+                  color="green"
+                >
+                  {columnTitle}: {String(value)}
+                </Tag>
+              ));
+            })}
+            
+            <Button
+              type="link"
+              size="small"
+              onClick={handleClearFilters}
+              className="text-red-500 hover:text-red-700 p-0 h-auto"
+            >
+              Clear All
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Data Table */}
-      <Table<T>
-        columns={antColumns}
-        dataSource={data}
-        loading={loading}
-        rowKey={rowKey}
-        pagination={pagination ? paginationConfig : false}
-        onChange={handleTableChange}
-        scroll={scroll}
-        size={size}
-        className="bg-white dark:bg-gray-800"
-        rowClassName="hover:bg-gray-50 dark:hover:bg-gray-700"
-      />
+      <div className="rounded-lg overflow-hidden mt-4">
+          <Table<T>
+            columns={antColumns}
+            dataSource={data}
+            loading={loading}
+            rowKey={rowKey}
+            pagination={pagination ? {
+              ...paginationConfig,
+            } : false}
+            onChange={handleTableChange}
+            scroll={scroll}
+            size={size}
+            className="!mb-0"
+            rowClassName="hover:bg-gray-50 dark:hover:bg-gray-700"
+          />
+      </div>
     </div>
   );
 }
 
-export default DataTable;

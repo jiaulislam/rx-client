@@ -230,6 +230,10 @@ export default function UsersPage() {
       key: 'role',
       sorter: false,
       width: 120,
+      filters: Object.values(APP_CONSTANTS.USER_ROLES).map(role => ({
+        text: role.charAt(0).toUpperCase() + role.slice(1),
+        value: role,
+      })),
       render: (role: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
           role === 'admin' ? 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200' :
@@ -344,12 +348,6 @@ export default function UsersPage() {
           </div>
           
           <Space>
-            <Button
-              icon={<ExportOutlined />}
-              onClick={handleExport}
-            >
-              Export
-            </Button>
             <Button
               type="primary"
               icon={<PlusOutlined />}
