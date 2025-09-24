@@ -30,16 +30,52 @@ export interface ApiResponse<T = any> {
   errors?: string[];
 }
 
+// Table and DataTable types
+export interface TableColumn<T = any> {
+  title: string;
+  dataIndex?: keyof T;
+  key: string;
+  sorter?: boolean;
+  width?: number;
+  render?: (value: any, record: T, index: number) => ReactNode;
+  filters?: Array<{ text: string; value: any }>;
+}
+
+export interface PaginationConfig {
+  current: number;
+  pageSize: number;
+  total: number;
+  showSizeChanger?: boolean;
+  showQuickJumper?: boolean;
+  pageSizeOptions?: string[];
+}
+
+export interface SortConfig {
+  field: string;
+  order: 'ascend' | 'descend';
+}
+
+export interface FilterConfig {
+  [key: string]: any;
+  search?: string;
+  role?: string[];
+  status?: string[];
+  department?: string[];
+}
+
 // User and Authentication types
 export interface User extends BaseEntity {
   email: string;
   firstName: string;
   lastName: string;
+  name: string; // Full name for display
   phone?: string;
   avatar?: string;
   role: UserRole;
   status: UserStatus;
+  department: string;
   lastLoginAt?: string;
+  lastLogin?: string; // Alternative field name for compatibility
   permissions: Permission[];
 }
 

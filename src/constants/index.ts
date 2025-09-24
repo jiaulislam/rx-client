@@ -33,10 +33,10 @@ export const ROUTES = {
   CUSTOMER_REPORTS: '/dashboard/reports/customers',
   
   // Settings
-  SETTINGS: '/dashboard/settings',
-  PROFILE: '/dashboard/settings/profile',
-  SYSTEM_SETTINGS: '/dashboard/settings/system',
-  USER_MANAGEMENT: '/dashboard/settings/users',
+  SETTINGS: '/settings',
+  PROFILE: '/settings/profile',
+  SYSTEM_SETTINGS: '/settings/system',
+  USER_MANAGEMENT: '/settings/users',
   
   // Support
   SUPPORT: '/dashboard/support',

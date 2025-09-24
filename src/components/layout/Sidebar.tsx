@@ -205,7 +205,7 @@ export function Sidebar({ collapsed, className }: SidebarProps) {
     if (pathname.startsWith('/dashboard/support')) {
       openKeys.push('support');
     }
-    if (pathname.startsWith('/dashboard/settings')) {
+    if (pathname.startsWith('/settings')) {
       openKeys.push('settings');
     }
     
