@@ -365,7 +365,6 @@ export default function UsersPage() {
             data={filteredUsers}
             loading={loading}
             onChange={handleTableChange}
-            searchable
             searchPlaceholder="Search users by name, email, or department..."
             exportable
             onExport={handleExport}
