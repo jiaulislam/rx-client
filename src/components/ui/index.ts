@@ -7,6 +7,7 @@ export { Tag } from './Tag';
 export { Spin } from './Spin';
 export { Empty } from './Empty';
 export { DataTable } from './DataTable';
+export { ApiDataTable } from './ApiDataTable';
 export { DeleteConfirmModal } from './DeleteConfirmModal';
 
 // Re-export Ant Design components that don't need customization

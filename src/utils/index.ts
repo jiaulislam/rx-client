@@ -8,6 +8,9 @@ export function cn(...inputs: ClassValue[]) {
   return clsx(inputs);
 }
 
+// URL parameter utilities
+export * from './urlParams';
+
 /**
  * Utility function for conditional class names (alias for classNames)
  */

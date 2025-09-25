@@ -94,10 +94,15 @@ class ApiClient {
     return this.handleResponse<T>(response);
   }
 
-  async delete<T>(endpoint: string, headers?: Record<string, string>): Promise<ApiResponse<T>> {
+  async delete<T>(
+    endpoint: string, 
+    headers?: Record<string, string>,
+    body?: any
+  ): Promise<ApiResponse<T>> {
     const response = await fetch(`${this.baseURL}${endpoint}`, {
       method: 'DELETE',
       headers: this.getHeaders(headers),
+      body: body ? JSON.stringify(body) : undefined,
     });
 
     return this.handleResponse<T>(response);

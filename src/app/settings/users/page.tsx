@@ -1,216 +1,110 @@
 'use client';
 
-import React, { useState, useCallback, useEffect } from 'react';
-import { Button, Card, Typography, Space, Modal, message } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, UserOutlined, ExportOutlined } from '@ant-design/icons';
+import React, { useState, useCallback } from 'react';
+import { Button, Card, Typography, Space, Modal, Select } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, UserOutlined } from '@ant-design/icons';
 import { DashboardLayout } from '@/components/layout';
-import { DataTable } from '@/components/ui/DataTable';
+import { ApiDataTable } from '@/components/ui/ApiDataTable';
 import { UserForm } from '@/components/forms/UserForm';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { APP_CONSTANTS } from '@/constants';
-import type { User, TableColumn, PaginationConfig, SortConfig, FilterConfig } from '@/types';
+import { useUsers, useCreateUser, useUpdateUser, useDeleteUser, useExportUsers } from '@/hooks/useUsers';
+import { useListPage } from '@/hooks/useListPage';
+import type { User, TableColumn } from '@/types';
+import type { UserListParams } from '@/services/userService';
 
 const { Title, Paragraph } = Typography;
-
-// Mock data - replace with API calls when backend is ready
-const generateMockUsers = (count: number): User[] => {
-  const roles = Object.values(APP_CONSTANTS.USER_ROLES);
-  const statuses = Object.values(APP_CONSTANTS.STATUS);
-  
-  return Array.from({ length: count }, (_, index) => {
-    // Use deterministic values based on index to prevent hydration mismatches
-    const daysSinceLastLogin = (index * 7) % 30; // 0-29 days
-    const daysSinceCreated = (index * 13) % 365; // 0-364 days
-    const daysSinceUpdated = (index * 3) % 30; // 0-29 days
-    
-    return {
-      id: String(index + 1),
-      name: `User ${index + 1}`,
-      firstName: `User`,
-      lastName: `${index + 1}`,
-      email: `user${index + 1}@example.com`,
-      role: roles[index % roles.length] as any,
-      status: statuses[index % statuses.length] as any,
-      department: ['IT', 'Finance', 'Operations', 'Support'][index % 4],
-      phone: `+1-555-0${String(index + 1).padStart(3, '0')}`,
-      lastLogin: new Date(Date.now() - daysSinceLastLogin * 24 * 60 * 60 * 1000).toISOString(),
-      lastLoginAt: new Date(Date.now() - daysSinceLastLogin * 24 * 60 * 60 * 1000).toISOString(),
-      createdAt: new Date(Date.now() - daysSinceCreated * 24 * 60 * 60 * 1000).toISOString(),
-      updatedAt: new Date(Date.now() - daysSinceUpdated * 24 * 60 * 60 * 1000).toISOString(),
-      permissions: [],
-    };
-  });
-};
-
-const MOCK_USERS = generateMockUsers(150);
+const { Option } = Select;
 
 export default function UsersPage() {
-  const [mounted, setMounted] = useState(false);
-  const [users, setUsers] = useState<User[]>([]);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(false);
+  // State management with URL synchronization
+  const listPage = useListPage<UserListParams>({
+    defaultParams: {
+      page: 1,
+      pageSize: 10,
+    },
+  });
+
+  // React Query hooks
+  const { data: usersData, isLoading, refetch } = useUsers(listPage.params);
+  const createUserMutation = useCreateUser();
+  const updateUserMutation = useUpdateUser();
+  const deleteUserMutation = useDeleteUser();
+  const exportUsersMutation = useExportUsers();
+
+  // Local state for modals
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
 
-  // Initialize data only on client side to prevent hydration issues
-  useEffect(() => {
-    const mockUsers = generateMockUsers(150);
-    setUsers(mockUsers);
-    setFilteredUsers(mockUsers);
-    setMounted(true);
-  }, []);
-
-  // Simulate server-side operations
-  const handleTableChange = useCallback(async (
-    pagination: PaginationConfig,
-    sorter: SortConfig,
-    filters: FilterConfig
-  ) => {
-    setLoading(true);
-    
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    let result = [...users];
-    
-    // Apply filters
-    if (filters.search) {
-      const searchTerm = filters.search.toLowerCase();
-      result = result.filter(user => 
-        user.name.toLowerCase().includes(searchTerm) ||
-        user.email.toLowerCase().includes(searchTerm) ||
-        user.department.toLowerCase().includes(searchTerm)
-      );
-    }
-    
-    if (filters.role && filters.role.length > 0) {
-      result = result.filter(user => filters.role!.includes(user.role));
-    }
-    
-    if (filters.status && filters.status.length > 0) {
-      result = result.filter(user => filters.status!.includes(user.status));
-    }
-    
-    if (filters.department && filters.department.length > 0) {
-      result = result.filter(user => filters.department!.includes(user.department));
-    }
-    
-    // Apply sorting
-    if (sorter.field) {
-      result.sort((a, b) => {
-        const aValue = a[sorter.field as keyof User];
-        const bValue = b[sorter.field as keyof User];
-        
-        if (typeof aValue === 'string' && typeof bValue === 'string') {
-          return sorter.order === 'ascend' 
-            ? aValue.localeCompare(bValue)
-            : bValue.localeCompare(aValue);
-        }
-        
-        if (aValue && bValue && aValue < bValue) return sorter.order === 'ascend' ? -1 : 1;
-        if (aValue && bValue && aValue > bValue) return sorter.order === 'ascend' ? 1 : -1;
-        return 0;
-      });
-    }
-    
-    setFilteredUsers(result);
-    setLoading(false);
-  }, [users]);
-
-  const handleCreateUser = () => {
+  // Handlers
+  const handleCreateUser = useCallback(() => {
     setModalMode('create');
     setSelectedUser(null);
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleEditUser = (user: User) => {
+  const handleEditUser = useCallback((user: User) => {
     setModalMode('edit');
     setSelectedUser(user);
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleDeleteUser = (user: User) => {
+  const handleDeleteUser = useCallback((user: User) => {
     setSelectedUser(user);
     setIsDeleteModalOpen(true);
-  };
+  }, []);
 
-  const handleModalClose = () => {
+  const handleModalClose = useCallback(() => {
     setIsModalOpen(false);
     setSelectedUser(null);
-  };
+  }, []);
 
-  const handleFormSubmit = async (userData: Partial<User>) => {
-    setLoading(true);
-    
+  const handleFormSubmit = useCallback(async (userData: any) => {
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
       if (modalMode === 'create') {
-        const newUser: User = {
-          id: String(Math.max(...users.map(u => parseInt(u.id))) + 1),
+        await createUserMutation.mutateAsync(userData);
+      } else if (selectedUser) {
+        await updateUserMutation.mutateAsync({
+          id: selectedUser.id,
           ...userData,
-          permissions: [],
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        } as User;
-        
-        const updatedUsers = [...users, newUser];
-        setUsers(updatedUsers);
-        setFilteredUsers(updatedUsers);
-        message.success('User created successfully');
-      } else {
-        const updatedUsers = users.map(user =>
-          user.id === selectedUser?.id
-            ? { ...user, ...userData, updatedAt: new Date().toISOString() }
-            : user
-        );
-        setUsers(updatedUsers);
-        setFilteredUsers(updatedUsers);
-        message.success('User updated successfully');
+        });
       }
-      
       handleModalClose();
     } catch (error) {
-      message.error('Operation failed. Please try again.');
-    } finally {
-      setLoading(false);
+      // Error handling is done in the mutation hooks
     }
-  };
+  }, [modalMode, selectedUser, createUserMutation, updateUserMutation, handleModalClose]);
 
-  const handleConfirmDelete = async () => {
+  const handleConfirmDelete = useCallback(async () => {
     if (!selectedUser) return;
     
-    setLoading(true);
-    
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 300));
-      
-      const updatedUsers = users.filter(user => user.id !== selectedUser.id);
-      setUsers(updatedUsers);
-      setFilteredUsers(updatedUsers);
-      message.success('User deleted successfully');
+      await deleteUserMutation.mutateAsync(selectedUser.id);
       setIsDeleteModalOpen(false);
       setSelectedUser(null);
     } catch (error) {
-      message.error('Failed to delete user. Please try again.');
-    } finally {
-      setLoading(false);
+      // Error handling is done in the mutation hook
     }
-  };
+  }, [selectedUser, deleteUserMutation]);
 
-  const handleExport = () => {
-    // Simulate export functionality
-    message.info('Export functionality will be implemented with backend API');
-  };
+  const handleExport = useCallback(() => {
+    exportUsersMutation.mutate({
+      params: listPage.params,
+      format: 'csv',
+    });
+  }, [exportUsersMutation, listPage.params]);
 
+  const handleParamsChange = useCallback((newParams: Partial<UserListParams>) => {
+    listPage.mergeParams(newParams);
+  }, [listPage]);
+
+  // Table columns definition
   const columns: TableColumn<User>[] = [
     {
       title: 'Name',
-      dataIndex: 'name' as keyof User,
+      dataIndex: 'name',
       key: 'name',
       sorter: true,
       width: 200,
@@ -226,7 +120,7 @@ export default function UsersPage() {
     },
     {
       title: 'Role',
-      dataIndex: 'role' as keyof User,
+      dataIndex: 'role',
       key: 'role',
       sorter: false,
       width: 120,
@@ -247,17 +141,25 @@ export default function UsersPage() {
     },
     {
       title: 'Department',
-      dataIndex: 'department' as keyof User,
+      dataIndex: 'department',
       key: 'department',
       sorter: false,
       width: 120,
+      filters: ['IT', 'Finance', 'Operations', 'Support'].map(dept => ({
+        text: dept,
+        value: dept,
+      })),
     },
     {
       title: 'Status',
-      dataIndex: 'status' as keyof User,
+      dataIndex: 'status',
       key: 'status',
       sorter: true,
       width: 100,
+      filters: Object.values(APP_CONSTANTS.STATUS).map(status => ({
+        text: status.charAt(0).toUpperCase() + status.slice(1),
+        value: status,
+      })),
       render: (status: string) => (
         <span className={`px-2 py-1 rounded-full text-xs font-medium ${
           status === 'active' ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
@@ -271,13 +173,13 @@ export default function UsersPage() {
     },
     {
       title: 'Phone',
-      dataIndex: 'phone' as keyof User,
+      dataIndex: 'phone',
       key: 'phone',
       width: 130,
     },
     {
       title: 'Last Login',
-      dataIndex: 'lastLoginAt' as keyof User,
+      dataIndex: 'lastLoginAt',
       key: 'lastLoginAt',
       sorter: true,
       width: 120,
@@ -309,28 +211,40 @@ export default function UsersPage() {
     },
   ];
 
-  // Show loading state until component is mounted to prevent hydration issues
-  if (!mounted) {
-    return (
-      <DashboardLayout>
-        <div className="space-y-6">
-          <div className="flex justify-between items-start">
-            <div>
-              <div className="h-8 w-64 bg-gray-200 dark:bg-gray-700 animate-pulse rounded mb-2"></div>
-              <div className="h-4 w-96 bg-gray-200 dark:bg-gray-700 animate-pulse rounded"></div>
-            </div>
-            <div className="flex space-x-2">
-              <div className="h-8 w-20 bg-gray-200 dark:bg-gray-700 animate-pulse rounded"></div>
-              <div className="h-8 w-24 bg-gray-200 dark:bg-gray-700 animate-pulse rounded"></div>
-            </div>
-          </div>
-          <div className="bg-white dark:bg-gray-800 rounded-lg">
-            <div className="h-96 bg-gray-100 dark:bg-gray-700 animate-pulse rounded"></div>
-          </div>
-        </div>
-      </DashboardLayout>
-    );
-  }
+  // Custom filters component
+  // const customFilters = (
+  //   <Space>
+  //     <Select
+  //       mode="multiple"
+  //       placeholder="Filter by Role"
+  //       value={Array.isArray(listPage.params.role) ? listPage.params.role : (listPage.params.role ? [listPage.params.role] : [])}
+  //       onChange={(values) => handleParamsChange({ role: values?.length ? values : undefined })}
+  //       allowClear
+  //       style={{ width: 180 }}
+  //     >
+  //       {Object.values(APP_CONSTANTS.USER_ROLES).map(role => (
+  //         <Option key={role} value={role}>
+  //           {role.charAt(0).toUpperCase() + role.slice(1)}
+  //         </Option>
+  //       ))}
+  //     </Select>
+      
+  //     <Select
+  //       mode="multiple"
+  //       placeholder="Filter by Status"
+  //       value={Array.isArray(listPage.params.status) ? listPage.params.status : (listPage.params.status ? [listPage.params.status] : [])}
+  //       onChange={(values) => handleParamsChange({ status: values?.length ? values : undefined })}
+  //       allowClear
+  //       style={{ width: 180 }}
+  //     >
+  //       {Object.values(APP_CONSTANTS.STATUS).map(status => (
+  //         <Option key={status} value={status}>
+  //           {status.charAt(0).toUpperCase() + status.slice(1)}
+  //         </Option>
+  //       ))}
+  //     </Select>
+  //   </Space>
+  // );
 
   return (
     <DashboardLayout>
@@ -352,6 +266,7 @@ export default function UsersPage() {
               type="primary"
               icon={<PlusOutlined />}
               onClick={handleCreateUser}
+              loading={createUserMutation.isPending}
             >
               Add User
             </Button>
@@ -360,14 +275,18 @@ export default function UsersPage() {
 
         {/* Data Table */}
         <Card>
-          <DataTable<User>
+          <ApiDataTable<User, UserListParams>
+            data={usersData}
+            loading={isLoading}
             columns={columns}
-            data={filteredUsers}
-            loading={loading}
-            onChange={handleTableChange}
+            params={listPage.params}
+            onParamsChange={handleParamsChange}
+            searchable
             searchPlaceholder="Search users by name, email, or department..."
             exportable
             onExport={handleExport}
+            onRefresh={refetch}
+            // customFilters={customFilters}
           />
         </Card>
 
@@ -384,7 +303,7 @@ export default function UsersPage() {
             user={selectedUser}
             onSubmit={handleFormSubmit}
             onCancel={handleModalClose}
-            loading={loading}
+            loading={createUserMutation.isPending || updateUserMutation.isPending}
           />
         </Modal>
 
@@ -398,7 +317,7 @@ export default function UsersPage() {
             setIsDeleteModalOpen(false);
             setSelectedUser(null);
           }}
-          loading={loading}
+          loading={deleteUserMutation.isPending}
         />
       </div>
     </DashboardLayout>
