@@ -26,7 +26,7 @@ export function DashboardLayout({ children, className }: DashboardLayoutProps) {
       <Layout>
         <Header collapsed={collapsed} onToggle={handleToggle} />
         <Content
-          className="m-6 p-6 bg-white dark:bg-gradient-to-br dark:from-neutral-800 dark:to-slate-700 rounded-lg shadow-sm"
+          className="m-6 p-6 rounded-lg shadow-sm"
           style={{
             minHeight: 'calc(100vh - 64px - 48px)', // Full height minus header and margins
           }}

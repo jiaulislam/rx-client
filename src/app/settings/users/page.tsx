@@ -14,7 +14,6 @@ import type { User, TableColumn } from '@/types';
 import type { UserListParams } from '@/services/userService';
 
 const { Title, Paragraph } = Typography;
-const { Option } = Select;
 
 export default function UsersPage() {
   // State management with URL synchronization

@@ -227,11 +227,23 @@ export function Sidebar({ collapsed, className }: SidebarProps) {
       <div className="h-16 flex items-center justify-center border-b border-gray-200 dark:border-gray-700 px-4">
         {collapsed ? (
           <div className="flex items-center justify-center">
-            <Image src="/cat.svg" alt="RX Logo" width={42} height={42} />
+            <Image 
+              src="/cat.svg" 
+              alt="RX Logo" 
+              width={72}
+              height={72}
+              style={{ width: '72px', height: 'auto' }}
+            />
           </div>
         ) : (
           <div className="flex items-center space-x-4">
-            <Image src="/cat.svg" alt="RX Logo" width={56} height={56} />
+            <Image 
+              src="/cat.svg" 
+              alt="RX Logo" 
+              width={64}
+              height={64}
+              style={{ width: '64px', height: 'auto' }}
+            />
             <span className="text-2xl font-bold text-gray-900 dark:text-white">rx</span>
           </div>
         )}

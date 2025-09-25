@@ -287,7 +287,6 @@ export function ApiDataTable<T extends Record<string, any>, TParams extends List
         rowSelection={rowSelection}
         pagination={paginationConfig}
         onChange={handleTableChange}
-        className="bg-white dark:bg-gray-800"
       />
     </div>
   );
